@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Automated Health Alert System</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#F7F5EF;
+    --paper-line:#DED8C9;
+    --ink:#22282F;
+    --ink-soft:#5B6470;
+    --card-bg:#FFFFFF;
+    --shadow: 0 1px 0 rgba(34,40,47,0.06);
+    --critical:#B0402E;
+    --critical-bg:#F6E7E3;
+    --warning:#B08A22;
+    --warning-bg:#F3ECDA;
+    --healthy:#3B7A56;
+    --healthy-bg:#E6F0EA;
+    --slack:#4A154B;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--paper);
+    color:var(--ink);
+    font-family:'IBM Plex Sans', sans-serif;
+    line-height:1.5;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:1080px;margin:0 auto;padding:56px 28px 100px;}
+
+  header.hero{margin-bottom:40px;}
+  .eyebrow{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:12px;
+    letter-spacing:0.14em;
+    text-transform:uppercase;
+    color:var(--ink-soft);
+    margin-bottom:14px;
+  }
+  h1{
+    font-family:'Fraunces', serif;
+    font-weight:500;
+    font-size:clamp(30px, 4.2vw, 46px);
+    line-height:1.08;
+    margin:0 0 16px;
+    letter-spacing:-0.01em;
+  }
+  h1 em{font-style:italic; color:var(--critical);}
+  .sub{max-width:640px; color:var(--ink-soft); font-size:16px;}
+
+  .panel{
+    background:var(--card-bg);
+    border:1px solid var(--paper-line);
+    border-radius:10px;
+    padding:26px 28px;
+    box-shadow:var(--shadow);
+    margin-bottom:30px;
+  }
+  .panel-title{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:12px;
+    letter-spacing:0.1em;
+    text-transform:uppercase;
+    color:var(--ink-soft);
+    margin-bottom:20px;
+  }
+
+  .sliders{display:grid; grid-template-columns:1fr 1fr; gap:28px;}
+  @media (max-width:640px){ .sliders{grid-template-columns:1fr;} }
+  .slider-field label{
+    display:flex; justify-content:space-between; font-size:13px; font-weight:600; margin-bottom:10px;
+  }
+  .slider-field label .val{font-family:'IBM Plex Mono', monospace; font-weight:500; color:var(--ink-soft);}
+  input[type=range]{
+    width:100%; accent-color:var(--critical); cursor:pointer;
+  }
+  .field-row{display:flex; gap:14px; align-items:center; flex-wrap:wrap; margin-top:22px;}
+  .field-row label{font-size:13px; font-weight:600;}
+  select, .file-btn{
+    font-family:'IBM Plex Sans', sans-serif;
+    font-size:14px;
+    padding:9px 12px;
+    border-radius:7px;
+    border:1px solid var(--paper-line);
+    background:var(--paper);
+    color:var(--ink);
+    cursor:pointer;
+  }
+  .hint{font-size:12.5px; color:var(--ink-soft); margin-top:6px;}
+
+  .status-row{
+    display:flex; gap:16px; flex-wrap:wrap; margin-top:22px;
+  }
+  .status-chip{
+    display:flex; align-items:baseline; gap:8px;
+    padding:12px 18px; border-radius:8px; flex:1; min-width:150px;
+  }
+  .status-chip .n{font-family:'Fraunces', serif; font-size:26px; font-weight:500;}
+  .status-chip .l{font-size:12.5px; color:var(--ink-soft);}
+  .status-chip.critical{background:var(--critical-bg);}
+  .status-chip.critical .n{color:var(--critical);}
+  .status-chip.warning{background:var(--warning-bg);}
+  .status-chip.warning .n{color:var(--warning);}
+  .status-chip.healthy{background:var(--healthy-bg);}
+  .status-chip.healthy .n{color:var(--healthy);}
+
+  .alerts-head{display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; flex-wrap:wrap; gap:10px;}
+  .alerts-head h2{font-family:'Fraunces', serif; font-weight:500; font-size:21px; margin:0;}
+  button{font-family:'IBM Plex Sans', sans-serif; font-weight:600; font-size:13.5px; border-radius:7px; cursor:pointer; border:none;}
+  .btn-slack{background:var(--slack); color:#fff; padding:9px 15px; display:inline-flex; align-items:center; gap:7px;}
+  .btn-slack:hover{background:#3a1039;}
+  .btn-slack-all{background:var(--ink); color:var(--paper); padding:10px 18px;}
+  .btn-slack-all:hover{background:#0f1318;}
+  .btn-ghost{background:transparent; color:var(--ink-soft); border:1px solid var(--paper-line); padding:9px 15px;}
+  .btn-ghost:hover{border-color:var(--ink-soft); color:var(--ink);}
+
+  .alert-card{
+    background:var(--card-bg);
+    border:1px solid var(--paper-line);
+    border-left:4px solid var(--ink-soft);
+    border-radius:8px;
+    padding:16px 18px;
+    margin-bottom:12px;
+    box-shadow:var(--shadow);
+  }
+  .alert-card.critical{border-left-color:var(--critical);}
+  .alert-card.warning{border-left-color:var(--warning);}
+  .alert-top{display:flex; justify-content:space-between; align-items:flex-start; gap:14px; flex-wrap:wrap;}
+  .alert-id{font-family:'Fraunces', serif; font-size:17px; font-weight:500;}
+  .alert-meta{font-family:'IBM Plex Mono', monospace; font-size:12px; color:var(--ink-soft); margin-top:4px;}
+  .band-tag{
+    font-family:'IBM Plex Mono', monospace; font-size:11px; letter-spacing:0.05em; text-transform:uppercase;
+    padding:3px 9px; border-radius:999px;
+  }
+  .band-tag.critical{background:var(--critical-bg); color:var(--critical);}
+  .band-tag.warning{background:var(--warning-bg); color:var(--warning);}
+  .reasoning{font-size:14px; color:var(--ink); margin:10px 0 12px;}
+  .alert-actions{display:flex; gap:10px; align-items:center; flex-wrap:wrap;}
+  .sent-tag{font-size:12.5px; color:var(--healthy); font-family:'IBM Plex Mono', monospace;}
+
+  .empty{color:var(--ink-soft); font-size:14.5px; padding:40px 0; text-align:center;}
+
+  /* Slack preview modal */
+  .overlay{
+    position:fixed; inset:0; background:rgba(34,40,47,0.45);
+    display:none; align-items:center; justify-content:center; padding:20px; z-index:50;
+  }
+  .overlay.open{display:flex;}
+  .slack-modal{
+    background:#fff; border-radius:10px; max-width:480px; width:100%;
+    box-shadow:0 12px 40px rgba(0,0,0,0.25); overflow:hidden;
+  }
+  .slack-modal-head{
+    background:var(--slack); color:#fff; padding:14px 18px; font-size:13px; font-weight:600;
+    display:flex; justify-content:space-between; align-items:center;
+  }
+  .slack-modal-head button{background:transparent; color:#fff; font-size:18px; padding:0 4px;}
+  .slack-modal-body{padding:18px;}
+  .slack-msg{
+    display:flex; gap:12px;
+  }
+  .slack-avatar{
+    width:36px; height:36px; border-radius:6px; background:var(--critical-bg);
+    display:flex; align-items:center; justify-content:center; font-size:18px; flex-shrink:0;
+  }
+  .slack-msg-body b{font-size:14px;}
+  .slack-msg-time{color:var(--ink-soft); font-size:11.5px; margin-left:6px;}
+  .slack-text{font-size:14px; margin-top:4px; white-space:pre-wrap; line-height:1.5;}
+  .slack-note{
+    margin-top:16px; font-size:12px; color:var(--ink-soft);
+    border-top:1px solid var(--paper-line); padding-top:12px;
+  }
+
+  footer{
+    margin-top:56px; padding-top:22px; border-top:1px solid var(--paper-line);
+    font-size:12.5px; color:var(--ink-soft); display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="hero">
+    <div class="eyebrow">CS Automation Portfolio — Retention & Risk</div>
+    <h1>Automated <em>Health Alert</em> System</h1>
+    <p class="sub">Turns the Customer Health Score model from a report you read into a workflow that runs itself: set the risk thresholds once, and every account that crosses them gets an alert with reasoning attached — ready to post straight to Slack.</p>
+  </header>
+
+  <div class="panel">
+    <div class="panel-title">Configure thresholds</div>
+    <div class="sliders">
+      <div class="slider-field">
+        <label>Health score risk threshold <span class="val" id="score-val">55</span></label>
+        <input type="range" id="score-threshold" min="0" max="100" value="55">
+        <div class="hint">Accounts at or below this score get flagged.</div>
+      </div>
+      <div class="slider-field">
+        <label>Churn probability threshold <span class="val" id="prob-val">40%</span></label>
+        <input type="range" id="prob-threshold" min="0" max="100" value="40">
+        <div class="hint">Accounts at or above this probability get flagged, even if the score hasn't caught up.</div>
+      </div>
+    </div>
+    <div class="field-row">
+      <label for="segment-filter">Segment</label>
+      <select id="segment-filter">
+        <option value="all">All segments</option>
+      </select>
+      <label for="csv-upload" class="file-btn">Load scored_customers.csv</label>
+      <input type="file" id="csv-upload" accept=".csv" style="display:none;">
+      <button class="btn-ghost" id="reset-data">Use sample data</button>
+    </div>
+    <div class="status-row">
+      <div class="status-chip critical"><span class="n" id="count-critical">0</span><span class="l">critical</span></div>
+      <div class="status-chip warning"><span class="n" id="count-warning">0</span><span class="l">warning</span></div>
+      <div class="status-chip healthy"><span class="n" id="count-healthy">0</span><span class="l">healthy</span></div>
+    </div>
+  </div>
+
+  <div class="alerts-head">
+    <h2>Active alerts</h2>
+    <button class="btn-slack-all" id="send-all">Send all to #customer-health-alerts</button>
+  </div>
+  <div id="alerts"></div>
+
+  <footer>
+    <span>Automated Health Alert System — part of the AI-powered CS automation portfolio.</span>
+    <span>Runs entirely client-side; Slack delivery is simulated for this demo.</span>
+  </footer>
+</div>
+
+<div class="overlay" id="overlay">
+  <div class="slack-modal">
+    <div class="slack-modal-head">
+      <span id="modal-title">#customer-health-alerts</span>
+      <button id="modal-close">&times;</button>
+    </div>
+    <div class="slack-modal-body" id="modal-body"></div>
+  </div>
+</div>
+
+<script>
+// ---------------------------------------------------------------------
+// Data
+// ---------------------------------------------------------------------
+let accounts = [];
+let sentIds = new Set();
+
+function generateMockData(n = 20, seed = 7){
+  let s = seed;
+  const rand = () => { s = (s * 9301 + 49297) % 233280; return s / 233280; };
+  const segments = ["Enterprise", "Mid-Market", "SMB"];
+  const rows = [];
+  for (let i = 1; i <= n; i++){
+    const churnProb = Math.round(Math.pow(rand(), 2) * 85);
+    const healthScore = Math.max(5, Math.min(99, Math.round(100 - churnProb * 0.9 - (rand()*16-8))));
+    let band = healthScore >= 70 ? "Healthy" : healthScore >= 45 ? "At Risk" : "Critical";
+    const arrOptions = [8000,15000,24000,45000,60000,90000,120000,250000];
+    rows.push({
+      customer_id: `CUST-${1000+i}`,
+      segment: segments[Math.floor(rand()*segments.length)],
+      arr: arrOptions[Math.floor(rand()*arrOptions.length)],
+      health_score: healthScore,
+      health_band: band,
+      churn_probability: churnProb / 100,
+      churned: false
+    });
+  }
+  return rows;
+}
+
+function parseCSV(text){
+  const lines = text.trim().split(/\r?\n/);
+  const headers = lines[0].split(",").map(h => h.trim());
+  return lines.slice(1).filter(l => l.trim().length).map(line => {
+    const cells = line.split(",").map(c => c.trim());
+    const row = {};
+    headers.forEach((h, i) => row[h] = cells[i]);
+    return {
+      customer_id: row.customer_id,
+      segment: row.segment,
+      arr: parseFloat(row.arr),
+      health_score: parseInt(row.health_score, 10),
+      health_band: row.health_band,
+      churn_probability: parseFloat(row.churn_probability),
+      churned: String(row.churned).toLowerCase() in {true:1,"1":1,"yes":1}
+    };
+  });
+}
+
+// ---------------------------------------------------------------------
+// Evaluation + rendering
+// ---------------------------------------------------------------------
+function evaluate(row, scoreT, probT){
+  if (row.churned) return null;
+  const probPct = row.churn_probability * 100;
+  const critical = row.health_score <= scoreT * 0.7 || probPct >= Math.min(probT + 20, 90);
+  const warning = row.health_score <= scoreT || probPct >= probT;
+  if (critical) {
+    return {
+      severity: "critical",
+      reasoning: `Health score ${row.health_score} — well inside the risk zone (threshold ${scoreT}) and churn probability ${probPct.toFixed(0)}% is elevated. Recommend immediate outreach.`
+    };
+  }
+  if (warning) {
+    return {
+      severity: "warning",
+      reasoning: `Health score ${row.health_score} is at or below the ${scoreT} threshold, or churn probability ${probPct.toFixed(0)}% is at/above the ${probT}% threshold. Worth a check-in this week.`
+    };
+  }
+  return null;
+}
+
+function populateSegmentFilter(){
+  const sel = document.getElementById("segment-filter");
+  const segs = [...new Set(accounts.map(a => a.segment))].sort();
+  sel.innerHTML = `<option value="all">All segments</option>` + segs.map(s => `<option value="${s}">${s}</option>`).join("");
+}
+
+function render(){
+  const scoreT = parseInt(document.getElementById("score-threshold").value, 10);
+  const probT = parseInt(document.getElementById("prob-threshold").value, 10);
+  document.getElementById("score-val").textContent = scoreT;
+  document.getElementById("prob-val").textContent = probT + "%";
+
+  const segFilter = document.getElementById("segment-filter").value;
+  const pool = segFilter === "all" ? accounts : accounts.filter(a => a.segment === segFilter);
+
+  let nCritical = 0, nWarning = 0, nHealthy = 0;
+  const results = [];
+
+  pool.forEach(row => {
+    const ev = evaluate(row, scoreT, probT);
+    if (row.churned) return;
+    if (!ev) { nHealthy++; return; }
+    if (ev.severity === "critical") nCritical++; else nWarning++;
+    results.push({ row, ...ev });
+  });
+
+  document.getElementById("count-critical").textContent = nCritical;
+  document.getElementById("count-warning").textContent = nWarning;
+  document.getElementById("count-healthy").textContent = nHealthy;
+
+  const severityOrder = { critical: 0, warning: 1 };
+  results.sort((a, b) => severityOrder[a.severity] - severityOrder[b.severity] || b.row.arr - a.row.arr);
+
+  const container = document.getElementById("alerts");
+  container.innerHTML = "";
+  if (results.length === 0){
+    container.innerHTML = `<div class="empty">No accounts crossing the current thresholds — try lowering them to see how the system responds.</div>`;
+    return;
+  }
+
+  results.forEach(({ row, severity, reasoning }) => {
+    const div = document.createElement("div");
+    div.className = `alert-card ${severity}`;
+    const already = sentIds.has(row.customer_id);
+    div.innerHTML = `
+      <div class="alert-top">
+        <div>
+          <div class="alert-id">${row.customer_id} — ${row.segment}</div>
+          <div class="alert-meta">$${row.arr.toLocaleString()} ARR · score ${row.health_score} · churn prob ${(row.churn_probability*100).toFixed(0)}%</div>
+        </div>
+        <span class="band-tag ${severity}">${severity}</span>
+      </div>
+      <p class="reasoning">${reasoning}</p>
+      <div class="alert-actions">
+        <button class="btn-slack" data-id="${row.customer_id}">💬 Send to Slack</button>
+        ${already ? `<span class="sent-tag">✓ sent</span>` : ""}
+      </div>
+    `;
+    container.appendChild(div);
+  });
+
+  container.querySelectorAll(".btn-slack").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const id = btn.getAttribute("data-id");
+      const found = results.find(r => r.row.customer_id === id);
+      if (found) openSlackPreview([found]);
+    });
+  });
+}
+
+// ---------------------------------------------------------------------
+// Simulated Slack delivery
+// ---------------------------------------------------------------------
+function slackMessageText(row, severity, reasoning){
+  const emoji = severity === "critical" ? "🔴" : "🟡";
+  return `${emoji} *${severity.toUpperCase()} health alert — ${row.customer_id}*\n` +
+         `Segment: ${row.segment}  ·  ARR: $${row.arr.toLocaleString()}\n` +
+         `Score: ${row.health_score}  ·  Churn probability: ${(row.churn_probability*100).toFixed(0)}%\n\n` +
+         `${reasoning}\n\n` +
+         `<Open in Health Score model|#>  ·  <Assign owner|#>`;
+}
+
+function openSlackPreview(items){
+  const body = document.getElementById("modal-body");
+  body.innerHTML = items.map(({row, severity, reasoning}) => `
+    <div class="slack-msg" style="margin-bottom:16px;">
+      <div class="slack-avatar">${severity === "critical" ? "🔴" : "🟡"}</div>
+      <div class="slack-msg-body">
+        <b>Health Alert Bot</b><span class="slack-msg-time">${new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}</span>
+        <div class="slack-text">${slackMessageText(row, severity, reasoning)}</div>
+      </div>
+    </div>
+  `).join("") + `<div class="slack-note">Simulated — this demo has no Slack connection. In production, this payload would POST to a Slack incoming webhook for #customer-health-alerts the moment the threshold is crossed, no one has to check a dashboard for it to fire.</div>`;
+
+  items.forEach(({row}) => sentIds.add(row.customer_id));
+  document.getElementById("overlay").classList.add("open");
+  render();
+}
+
+document.getElementById("modal-close").addEventListener("click", () => {
+  document.getElementById("overlay").classList.remove("open");
+});
+document.getElementById("overlay").addEventListener("click", (e) => {
+  if (e.target.id === "overlay") document.getElementById("overlay").classList.remove("open");
+});
+
+document.getElementById("send-all").addEventListener("click", () => {
+  const scoreT = parseInt(document.getElementById("score-threshold").value, 10);
+  const probT = parseInt(document.getElementById("prob-threshold").value, 10);
+  const segFilter = document.getElementById("segment-filter").value;
+  const pool = segFilter === "all" ? accounts : accounts.filter(a => a.segment === segFilter);
+  const items = [];
+  pool.forEach(row => {
+    const ev = evaluate(row, scoreT, probT);
+    if (ev) items.push({ row, ...ev });
+  });
+  if (items.length === 0) return;
+  document.getElementById("modal-title").textContent = `#customer-health-alerts — ${items.length} alerts`;
+  openSlackPreview(items);
+});
+
+document.getElementById("score-threshold").addEventListener("input", render);
+document.getElementById("prob-threshold").addEventListener("input", render);
+document.getElementById("segment-filter").addEventListener("change", render);
+
+document.getElementById("csv-upload").addEventListener("change", (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    accounts = parseCSV(ev.target.result);
+    sentIds = new Set();
+    populateSegmentFilter();
+    render();
+  };
+  reader.readAsText(file);
+});
+
+document.getElementById("reset-data").addEventListener("click", () => {
+  accounts = generateMockData();
+  sentIds = new Set();
+  populateSegmentFilter();
+  render();
+});
+
+// Init
+accounts = generateMockData();
+populateSegmentFilter();
+render();
+</script>
+</body>
+</html>
