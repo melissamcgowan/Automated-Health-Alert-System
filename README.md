@@ -2,7 +2,7 @@
 
 Turns the [Customer Health Score & Churn Prediction Model](https://github.com/melissamcgowan/Customer-Health-Score-Model) from a report you have to go check into a workflow that runs itself: set risk thresholds once, and every account that crosses them gets an alert with reasoning attached, ready to post straight to Slack.
 
-**[Live demo →](#)** *(update once published to GitHub Pages)*
+**[Live demo →](#)** https://melissamcgowan.github.io/Automated-Health-Alert-System/
 
 ## What it does
 
